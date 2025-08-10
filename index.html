@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <script>
+      function addEntry() {
+        // Format datetime
+        const datetime = formatDatetime(
+          document.getElementById("date-input").value,
+          document.getElementById("time-input").value
+        );
+
+        // Format flours
+        const flour = formatFlours(document.getElementById("flour-input").value);
+
+        // Format water
+        const water = formatWater(
+          document.getElementById("water-input").value,
+          document.getElementById("water-temp-input").value,
+          document.getElementById("tap-checkbox").checked
+        );
+
+        const jsonData = {
+          datetime: datetime,
+          starter: `${document.getElementById("starter-input").value}g starter`,
+          flour: flour,
+          water: water
+        };
+        google.script.run.addEntry(JSON.stringify(jsonData));
+        alert(`"${datetime}" has been added to the log.`)
+      }
+
+      function formatDatetime(dateInput, timeInput) {
+        var date = dateInput.split("-")
+        date = `${date[1]}/${date[2]}/${date[0].substring(2)}`;
+        var time = timeInput.split(":");
+        const ampm = parseInt(time[0]) < 12 ? "am" : "pm";
+        time = (parseInt(time[0])%12).toString() + ":" + time[1] + ampm;
+        time = time.charAt(0) == '0' ? "12" + time.substring(1) : time;
+        return `${date}, ${time}`;
+      }
+
+      function formatFlours(flourInput) {
+        var result = "";
+        const splitInput = flourInput.split("\n");
+        // total flour mass
+        var flourTotal = 0;
+        for (const num of splitInput.map(i => parseInt(i.split(".")[1].slice(0, -1)))) {
+          flourTotal += num;
+        }
+        splitInput.forEach(function(flour, index) {
+          const percent = ` (${Math.round(100*parseInt(flour.split(".")[1])/flourTotal)}%)`;
+          result += `${flour.split(".")[1]} ${flour.split(".")[0]} flour${splitInput.length>1 ? percent : ""}`;
+          if (index != splitInput.length-1) { result += "\n"; }
+        });
+        return result;
+      }
+
+      function formatWater(grams, temp, tap) {
+        return `${grams}g ${tap ? "tap " : ""}water (${temp}F)`;
+      }
+    </script>
+    <style>
+      * {
+        text-align: center;
+      }
+
+      html {
+        font-size: 16px;
+      }
+
+      body {
+        position: fixed;
+        /* top: 50%; */
+        left: 50%;
+        transform: translate(-50%, 0%);
+        width: 75%;
+      }
+
+      input, textarea, select {
+        text-align: left;
+        border-radius: 0.25rem;
+        border: 1px solid black;
+        padding: 0.25rem;
+        margin-bottom: 0.5rem;
+      }
+
+      #add-button {
+        width: 10rem;
+        height: 2rem;
+        text-align: center;
+        font-weight: bold;
+      }
+
+      @media (max-width: 400px) {
+        html {
+          font-size: 15px;
+        }
+
+        input, textarea, select {
+          margin-bottom: 0.15rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sourdough Starter Log Manager</h1>
+
+    <label for="date-input">Date</label><br />
+    <input name="date-input" type="date" id="date-input" />
+    <br />
+    <label for="time-input">Time</label><br />
+    <input name="time-input" type="time" id="time-input" />
+    <br />
+
+    <label for="starter-input">Starter (g)</label><br />
+    <input name="starter-input" type="number" id="starter-input" />
+    <br />
+    <label for="flour-input">Flour(s)</label><br />
+    <textarea name="flour-input" id="flour-input" rows="2"></textarea>
+    <br />
+    <label for="water-input">Water (g)</label><br />
+    <input name="water-input" type="number" id="water-input" />
+    <br />
+    <input name="tap-checkbox" type="checkbox" id="tap-checkbox" />
+    <label for="tap-checkbox">Tap water</label>
+    <br />
+    <label for="water-temp-input">Water Temperature (°F)</label><br />
+    <input name="water-temp-input" type="number" value="75" id="water-temp-input" />
+
+    <br /><br />
+    <input type="button" id="add-button" value="Add" onclick="addEntry()">
+  </body>
+</html>
